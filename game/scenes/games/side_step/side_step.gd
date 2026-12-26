@@ -3,6 +3,7 @@ extends Control
 const UI = preload("res://ui/ui.gd")
 const State = preload("res://scenes/games/side_step/dodge_state.gd")
 const Field = preload("res://scenes/games/side_step/dodge_field.gd")
+const CrackedScreen = preload("res://scenes/games/side_step/cracked_screen.gd")
 var state = State.new()
 var field
 var play_area: Control
@@ -10,6 +11,7 @@ var status: Label
 var hint: Label
 var retry: Button
 var paused = false
+var cracks: Control
 
 func _ready() -> void:
 	UI.setup(self)
@@ -27,13 +29,22 @@ func _ready() -> void:
 	field.state = state
 	field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	play_area.add_child(field)
+	cracks = CrackedScreen.new()
+	cracks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	play_area.add_child(cracks)
 	hint = UI.label("", 18)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Reserve two lines so status changes never resize the 3D viewport.
+	hint.max_lines_visible = 2
+	hint.clip_text = true
 	column.add_child(hint)
-	retry = UI.button("もういちど あそぶ", _restart)
-	column.add_child(retry)
+	hint.custom_minimum_size.y = hint.get_theme_font("font").get_height(18) * 2 + hint.get_theme_constant("line_spacing")
 	var row = HBoxContainer.new()
 	column.add_child(row)
+	retry = UI.button("もういちど あそぶ", _restart)
+	retry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	retry.add_theme_font_size_override("font_size", 18)
+	row.add_child(retry)
 	var back = UI.button("ゲームを えらぶ", func(): get_tree().change_scene_to_file.call_deferred("res://scenes/game_select/game_select.tscn"))
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.add_theme_font_size_override("font_size", 18)
@@ -48,14 +59,16 @@ func _physics_process(delta: float) -> void:
 	_refresh()
 
 func _refresh() -> void:
+	cracks.impact_age = state.death_time - Field.IMPACT_TIME if state.dead else -1.0
+	cracks.queue_redraw()
 	status.text = "よけたボール %d　｜　%.1f 秒" % [state.score, state.elapsed]
 	retry.visible = state.dead and state.death_time >= 1.2
 	if state.dead:
-		hint.text = "わあっ！ ふっとんだ！　%d こ よけたよ" % state.score
+		hint.text = ("ガシャーン！　%d こ よけたよ" if state.death_time >= Field.IMPACT_TIME else "わあっ！ ふっとんだ！　%d こ よけたよ") % state.score
 	elif paused:
 		hint.text = "ひとやすみ中 ― タップで つづける"
 	elif not state.running:
-		hint.text = "タップで スタート！\n画面の左で 左へ ／ 右で 右へ　1列ずつ よこ跳び"
+		hint.text = "タップで スタート！\n左をタップで 左へ ／ 右をタップで 右へ"
 	else:
 		hint.text = "← 左をタップ　｜　右をタップ →"
 

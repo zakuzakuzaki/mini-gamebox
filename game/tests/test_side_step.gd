@@ -83,14 +83,49 @@ func _check_scene() -> void:
 	scene.state.add_ball(1)
 	scene.field.sync()
 	check(scene.field.ball_nodes.size() == 1, "Ball has 3D representation")
+	var camera_before_hit = scene.field.camera.transform
 	scene.state.dead = true
 	scene._physics_process(0.2)
 	check(scene.field.player.position.y > 0 and scene.field.player.position.z > 0, "Collision launches player up and toward camera")
+	check(scene.field.camera.transform == camera_before_hit, "Camera stops following during flight toward lens")
+	check(scene.cracks.impact_age < 0, "Glass stays intact before camera impact")
+	scene.state.death_time = scene.field.IMPACT_TIME
+	scene._physics_process(0)
+	check(is_zero_approx(scene.cracks.impact_age), "Glass breaks exactly on camera impact")
+	var torso: Vector3 = scene.field.player.position + Vector3(0, 0.9, 0)
+	check(is_equal_approx(torso.distance_to(camera_before_hit.origin), 0.9), "Character reaches the lens")
+	scene._physics_process(0.2)
+	check(scene.cracks.impact_age > 0 and scene.field.camera.position != camera_before_hit.origin, "Impact shakes camera and keeps cracks visible")
 	scene._restart()
 	check(scene.field.ball_nodes.is_empty() and scene.field.player.position == Vector3.ZERO, "Retry clears meshes and restores player")
+	check(scene.cracks.impact_age < 0 and not scene.field.hit_started, "Retry clears cracked glass and restores tracking")
 	event.position.x = scene.play_area.size.x * 0.75
 	scene._field_input(event)
 	check(scene.state.lane == 3, "Right half tap moves right")
+	scene.set_physics_process(false)
+	for dimensions in [Vector2(480, 760), Vector2(1280, 800)]:
+		scene.size = dimensions
+		scene._restart()
+		await process_frame
+		await process_frame
+		var initial_rect: Rect2 = scene.play_area.get_rect()
+		scene._move(1)
+		await process_frame
+		await process_frame
+		check(scene.play_area.get_rect() == initial_rect, "Starting preserves playfield size")
+		scene.state.dead = true
+		scene.state.death_time = 1.3
+		scene._refresh()
+		await process_frame
+		await process_frame
+		check(scene.play_area.get_rect() == initial_rect, "Game over preserves playfield size")
+		var back = scene.retry.get_parent().get_child(1)
+		check(scene.retry.visible and is_equal_approx(scene.retry.global_position.y, back.global_position.y), "Retry and game selection share one row")
+		check(back.get_global_rect().end.x <= dimensions.x, "Both buttons fit the screen")
+		scene._restart()
+		await process_frame
+		await process_frame
+		check(scene.play_area.get_rect() == initial_rect, "Retry preserves playfield size")
 	scene.queue_free()
 	await process_frame
 	if failures == 0: print("Side step checks passed")

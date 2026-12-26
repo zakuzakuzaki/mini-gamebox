@@ -2,6 +2,8 @@ extends SubViewportContainer
 
 const CAMERA_OFFSET = Vector3(0, 2.5, 4.5)
 const CAMERA_LOOK_AHEAD = Vector3(0, 1.0, -12.0)
+const IMPACT_TIME = 0.7
+const LAUNCH_ARC_HEIGHT = 2.2
 
 var state
 var world: Node3D
@@ -10,6 +12,9 @@ var camera: Camera3D
 var viewport: SubViewport
 var ball_nodes: Dictionary = {}
 var ball_material: StandardMaterial3D
+var hit_started = false
+var hit_camera: Transform3D
+var hit_start: Vector3
 
 func material(color: String) -> StandardMaterial3D:
 	var result = StandardMaterial3D.new()
@@ -116,13 +121,27 @@ func sync() -> void:
 			ball_nodes[id].queue_free()
 			ball_nodes.erase(id)
 	if state.dead:
-		var t: float = minf(state.death_time, 1.8)
-		player.position = Vector3(state.x + t * 1.7, maxf(0, 8 * t - 4.5 * t * t), t * 6)
-		player.rotation = Vector3(-t * 9, 0, t * 4)
+		if not hit_started:
+			hit_started = true
+			hit_camera = camera.transform
+			hit_start = Vector3(state.x, state.height(), 0)
+		# Stop following so the character can actually collide with the lens.
+		camera.transform = hit_camera
+		var progress: float = clampf(state.death_time / IMPACT_TIME, 0, 1)
+		var contact = hit_camera.origin - hit_camera.basis.z * 0.9 - Vector3(0, 0.9, 0)
+		player.position = hit_start.lerp(contact, progress)
+		player.position.y += sin(progress * PI) * LAUNCH_ARC_HEIGHT
+		player.rotation = Vector3(-TAU * progress, 0, sin(progress * PI) * 0.5)
+		var after: float = maxf(0, state.death_time - IMPACT_TIME)
+		if after > 0:
+			player.position += Vector3(0, -5.5 * after * after, -after * 1.5)
+			player.rotation.z += after * 1.3
+			var shake = maxf(0, 1.0 - after / 0.35) * 0.09
+			camera.position += hit_camera.basis.x * sin(after * 95) * shake
+			camera.position += hit_camera.basis.y * sin(after * 73) * shake
 	else:
+		hit_started = false
 		player.position = Vector3(state.x, state.height(), 0)
 		player.rotation = Vector3(0, 0, -(state.lane_x(state.lane) - state.x) * 0.15)
-	# Follow the character from behind the head, keeping the horizon level even
-	# when the character tumbles after a hit.
-	camera.position = player.position + CAMERA_OFFSET
-	camera.look_at(player.position + CAMERA_LOOK_AHEAD)
+		camera.position = player.position + CAMERA_OFFSET
+		camera.look_at(player.position + CAMERA_LOOK_AHEAD)
