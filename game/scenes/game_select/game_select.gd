@@ -7,10 +7,15 @@ var column: VBoxContainer
 
 func _ready() -> void:
 	UI.setup(self)
+	var scroll = ScrollContainer.new()
+	add_child(scroll)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_bottom = -UI.BOTTOM_INSET
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var center = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.offset_bottom = -UI.BOTTOM_INSET
-	add_child(center)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
 	column = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
 	center.add_child(column)

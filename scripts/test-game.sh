@@ -22,3 +22,6 @@ grep -q 'Debug popup checks passed' "$log"
 "$GODOT_BIN" --headless --path "$ROOT_DIR/game" --script res://tests/test_wikipedia_images.gd 2>&1 | tee "$log"
 if grep -Eq '(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
 grep -q 'Wikipedia image checks passed' "$log"
+"$GODOT_BIN" --headless --path "$ROOT_DIR/game" --script res://tests/test_arithmetic.gd 2>&1 | tee "$log"
+if grep -Eq '(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
+grep -q 'Arithmetic checks passed' "$log"

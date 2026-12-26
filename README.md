@@ -3,6 +3,8 @@
 親子で遊ぶ Godot 製ミニゲーム集。15×15の五目並べと3×3のまるばつゲームを2人で、子ども向けマインスイーパーを1人や親子で遊べます。
 「ことばタッチ」では、ひらがな・カタカナをタッチして言葉を作れます。文字・単語はGodot標準TTSで読み上げます（Web・ネイティブ対応、日本語音声が必要）。画像検索もWeb・ネイティブ共通で、決定時にWikipediaから取得します。画像はWikipediaから取得し、拡大モーダルから記事を開けます。[仕様](docs/kotoba-touch.md)。
 
+「さんすう ぼうけん」は小学1年生向けの足し算・引き算ゲームです。「やさしい」は10まで、「ふつう」は20まで（くり上がり・くり下がりを含む）、「むずかしい」は99までの二桁の計算に挑戦できます。答えは0〜99で、負の数は出ません。足し算だけ・引き算だけ・まぜまぜを選べ、まぜまぜでは各5問を出題します。1回10問、時間制限なし。まちがえても何度でも挑戦できます。画面の数字ボタン、キーボードの数字・Backspace・Enterに対応しています。
+
 ## 起動
 
 Godot **4.6.1 stable** で `game/project.godot` を開いて実行します。
@@ -44,7 +46,7 @@ GodotがPATHにない場合は `GODOT_BIN=/path/to/godot pnpm build:web` のよ�
 
 - `.github/workflows/build-web.yml`: `main`へのpush（PRのマージを含む）または手動実行でWebビルドとサイズ検査を行い、成功後にPagesの`main`へ公開します。`README.md`・`docs/**`のみの変更では起動しません。
 - 手動で`main`以外のブランチを選んだ場合はビルド・サイズ検査のみを実行し、公開しません。
-- `.github/workflows/test.yml`: **Actions → Run Tests → Run workflow** で全4ゲーム、ことばタッチのブラウザ連携、Wasmローダーをテストします。参考と同じくテストは自動デプロイに含めず、push・PRでは起動しません。
+- `.github/workflows/test.yml`: **Actions → Run Tests → Run workflow** で全5ゲーム、ことばタッチのブラウザ連携、Wasmローダーをテストします。参考と同じくテストは自動デプロイに含めず、push・PRでは起動しません。
 - PRイベントではどちらのワークフローも起動しません。
 
 ビルド環境は `barichello/godot-ci:4.6.1`、Node.js 24、pnpm 10.28.1。Wranglerは参考と同じ4.26.0を使用します。
@@ -85,6 +87,7 @@ pnpm dlx wrangler@4.26.0 pages deploy dist/web --project-name mini-gamebox --bra
 - `game/scenes/games/tic_tac_toe/`: まるばつゲームの画面・対局ロジック
 - `game/scenes/games/minesweeper/`: 子ども向けマインスイーパーの画面・盤面生成・取り消し・ヒント
 - `game/scenes/games/kotoba_touch/`: ことばタッチの共通文字入力、画面、標準TTS・Wikipedia連携
+- `game/scenes/games/arithmetic/`: さんすう ぼうけんの画面・難易度別出題・回答判定
 - `game/scripts/game_catalog.gd`: ゲーム一覧。新しいゲームSceneのパスと表示名を追加
 - `game/ui/`: 共通テーマ・UI部品。デバッグ通知は全ゲーム共通の `DebugPopup` ポップアップを使用（[呼び出し方](docs/kotoba-touch.md#ttsのエラー表示)）。
 - `game/tests/`: 勝敗、Undo、引き分け、リセットのテスト
