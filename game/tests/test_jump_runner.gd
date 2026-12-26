@@ -65,6 +65,22 @@ func _initialize() -> void:
 		state.jump()
 		simulate(state, 0.8, fps)
 		check(not state.underground and not state.dead and state.x > 1416, "Exit returns beyond surface pipe")
+	for fps in [30, 60, 120]:
+		state = fresh()
+		state.running = true
+		state._travel()
+		check(state.y == -State.BODY.y and not state.grounded, "Cave entry starts above screen")
+		state.jump()
+		check(state.velocity == 0, "No midair jump during entrance")
+		simulate(state, 0.2, fps)
+		check(state.y + State.BODY.y > 0 and state.velocity > 0 and not state.grounded, "Player visibly falls into cave")
+		simulate(state, 0.6, fps)
+		check(state.grounded and not state.dead and state.y == State.FLOOR - State.BODY.y, "Entrance lands safely")
+		check(state.x + State.BODY.x < state.objects[0].rect.position.x, "Landing precedes first obstacle")
+		state.jump()
+		check(state.velocity == State.JUMP, "Jump available after entrance landing")
+		state._travel()
+		check(not state.underground and state.grounded, "Surface return remains grounded")
 	for kind in ["rock", "pipe", "block"]:
 		state = fresh()
 		state.objects.clear()

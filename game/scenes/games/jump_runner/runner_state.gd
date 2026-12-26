@@ -97,9 +97,10 @@ func _travel() -> void:
 		next_chunk = surface_next
 		surface_objects.clear()
 	underground = not underground
-	y = FLOOR - BODY.y
+	# Enter the cave from above; gravity carries the player to the safe runway.
+	y = -BODY.y if underground else FLOOR - BODY.y
 	velocity = 0.0
-	grounded = true
+	grounded = not underground
 	items.clear()
 	_generate()
 
