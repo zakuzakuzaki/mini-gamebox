@@ -17,7 +17,12 @@ var coins = 0
 var reason = ""
 var objects: Array[Dictionary] = []
 var items: Array[Dictionary] = []
-var next_chunk = 0.0
+var next_chunk = 600.0
+var rng = RandomNumberGenerator.new()
+var pending: Array[String] = []
+var surface_objects: Array[Dictionary] = []
+var surface_pending: Array[String] = []
+var surface_next = 0.0
 var surface_return = 0.0
 
 func reset() -> void:
@@ -33,7 +38,10 @@ func reset() -> void:
 	reason = ""
 	items.clear()
 	objects.clear()
-	next_chunk = 0.0
+	next_chunk = rng.randf_range(560, 680)
+	pending.clear()
+	surface_objects.clear()
+	surface_pending.clear()
 	_generate()
 
 func jump() -> void:
@@ -46,29 +54,53 @@ func jump() -> void:
 func _add(kind: String, px: float, py: float, width: float, height: float) -> void:
 	objects.append({"kind": kind, "rect": Rect2(px, py, width, height), "used": false})
 
+# Shuffle a small bag so all features recur without a fixed order.
+# Clear ground between features exceeds a complete jump's horizontal travel.
 func _generate() -> void:
 	while next_chunk < x + 1600:
-		if underground:
-			for offset in [440, 760, 1080]:
-				_add("block", next_chunk + offset, FLOOR - 112, 44, 44)
-			_add("pipe", next_chunk + 1500, FLOOR - 56, 76, 56)
-		else:
-			_add("rock", next_chunk + 620, FLOOR - 38, 38, 38)
-			_add("block", next_chunk + 960, FLOOR - 112, 44, 44)
-			_add("pipe", next_chunk + 1340, FLOOR - 56, 76, 56)
-			_add("hole", next_chunk + 1780, FLOOR, 100, 120)
-		next_chunk += 2200.0
+		if pending.is_empty():
+			if underground: pending.assign(["block", "block", "rock", "pipe"])
+			else: pending.assign(["rock", "block", "hole", "pipe"])
+		var index = rng.randi_range(0, pending.size() - 1)
+		var kind = pending[index]
+		pending.remove_at(index)
+		var width = 44.0
+		match kind:
+			"rock":
+				width = rng.randf_range(32, 46)
+				var height = rng.randf_range(30, 44)
+				_add(kind, next_chunk, FLOOR - height, width, height)
+			"hole":
+				width = rng.randf_range(70, 100)
+				_add(kind, next_chunk, FLOOR, width, 120)
+			"block":
+				_add(kind, next_chunk, FLOOR - rng.randf_range(106, 124), width, 44)
+			"pipe":
+				width = 76.0
+				_add(kind, next_chunk, FLOOR - 56, width, 56)
+		next_chunk += width + rng.randf_range(260, 420)
 
 func _travel() -> void:
-	if not underground: surface_return = x + 160.0
+	if not underground:
+		surface_return = x + 160.0
+		surface_objects = objects.duplicate(true)
+		surface_pending = pending.duplicate()
+		surface_next = next_chunk
+		objects.clear()
+		pending.clear()
+		next_chunk = rng.randf_range(480, 600)
+		x = 120.0
+	else:
+		x = surface_return
+		objects = surface_objects.duplicate(true)
+		pending = surface_pending.duplicate()
+		next_chunk = surface_next
+		surface_objects.clear()
 	underground = not underground
-	x = 120.0 if underground else surface_return
 	y = FLOOR - BODY.y
 	velocity = 0.0
 	grounded = true
-	objects.clear()
 	items.clear()
-	next_chunk = 0.0 if underground else floorf(x / 2200.0) * 2200.0
 	_generate()
 
 func step(delta: float) -> void:

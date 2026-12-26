@@ -13,6 +13,13 @@ func simulate(state, seconds: float, fps: int = 60) -> void:
 func fresh():
 	var state = State.new()
 	state.reset()
+	# Fixed collision fixtures are independent of procedural generation.
+	state.objects.clear()
+	state.next_chunk = 10000
+	state._add("rock", 620, 322, 38, 38)
+	state._add("block", 960, 248, 44, 44)
+	state._add("pipe", 1340, 304, 76, 56)
+	state._add("hole", 1780, 360, 100, 120)
 	return state
 
 func _initialize() -> void:
@@ -49,6 +56,9 @@ func _initialize() -> void:
 		state.jump()
 		simulate(state, 0.8, fps)
 		check(state.underground and not state.dead, "Landing enters pipe at %d fps" % fps)
+		state.objects.clear()
+		state.next_chunk = 10000
+		state._add("pipe", 1500, 304, 76, 56)
 		state.x = 1375
 		state.y = State.FLOOR - State.BODY.y
 		state.grounded = true
@@ -90,7 +100,60 @@ func _initialize() -> void:
 	state.jump()
 	simulate(state, 0.8)
 	check(state.coins == 1, "Used block does not dispense again")
+	_check_generation()
 	_check_scene.call_deferred()
+
+func _check_generation() -> void:
+	var layouts: Array[String] = []
+	for seed_value in 30:
+		var state = State.new()
+		state.rng.seed = seed_value
+		state.reset()
+		layouts.append(str(state.objects))
+		for object in state.objects:
+			var trial = State.new()
+			trial.objects.append(object.duplicate(true))
+			trial.next_chunk = 10000
+			var lead = {"rock": 70, "hole": 45, "pipe": 125, "block": 30}
+			trial.x = object.rect.position.x - lead[object.kind]
+			trial.jump()
+			simulate(trial, 0.9, 30)
+			check(not trial.dead, "Generated feature can be jumped: " + object.kind)
+			if object.kind == "pipe": check(trial.underground, "Generated pipe can be entered")
+			if object.kind == "block": check(trial.coins == 1, "Generated block can be hit")
+		var previous_end = 120.0
+		var kinds: Dictionary = {}
+		for section in 20:
+			for object in state.objects:
+				var rect: Rect2 = object.rect
+				check(rect.position.x - previous_end >= 260, "Safe recovery gap")
+				previous_end = rect.end.x
+				kinds[object.kind] = true
+				if object.kind == "hole": check(rect.size.x <= 100, "Jumpable hole width")
+			state.objects.clear()
+			state.x = state.next_chunk
+			state._generate()
+		check(kinds.size() == 4, "All surface features appear")
+		state.reset()
+		var before = state.objects.duplicate(true)
+		var cursor = state.next_chunk
+		state._travel()
+		check(state.underground and state.objects[0].rect.position.x >= 480, "Safe underground entrance")
+		state.x = 2200
+		state._generate()
+		var has_exit = false
+		for object in state.objects:
+			if object.kind == "pipe": has_exit = true
+		check(has_exit, "Underground exit guaranteed")
+		state._travel()
+		check(state.objects.slice(0, before.size()) == before and state.next_chunk >= cursor, "Surface layout preserved after underground")
+	check(layouts[0] != layouts[1], "Different seeds produce different layouts")
+	var repeat = State.new()
+	repeat.rng.seed = 0
+	repeat.reset()
+	check(str(repeat.objects) == layouts[0], "Seed reproduces layout for debugging")
+	repeat.reset()
+	check(str(repeat.objects) != layouts[0], "Retry generates new layout")
 
 func _check_scene() -> void:
 	var scene = load("res://scenes/games/jump_runner/jump_runner.tscn").instantiate()
