@@ -28,3 +28,6 @@ grep -q 'Arithmetic checks passed' "$log"
 "$GODOT_BIN" --headless --path "$ROOT_DIR/game" --script res://tests/test_jump_runner.gd 2>&1 | tee "$log"
 if grep -Eq '(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
 grep -q 'Jump runner checks passed' "$log"
+"$GODOT_BIN" --headless --path "$ROOT_DIR/game" --script res://tests/test_side_step.gd 2>&1 | tee "$log"
+if grep -Eq '(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
+grep -q 'Side step checks passed' "$log"

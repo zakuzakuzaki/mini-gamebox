@@ -9,6 +9,8 @@
 
 ## 起動
 
+「よこっと！ ボールよけ」は5列の3Dコースで、正面から転がってくるボールを反復横跳びで避けるゲームです。中央の列から始まり、プレイ画面の左半分をタップすると1列左へ、右半分なら1列右へ移動します。左右ボタン・キーボードの← / →でも操作できます。最初のタップで開始し、ボールに当たると回転しながら吹き飛んでゲームオーバーになります。避けたボール数と経過時間を表示し、時間とともにボールの速度・数が増えます。一時停止・再挑戦に対応しています。
+
 Godot **4.6.1 stable** で `game/project.godot` を開いて実行します。
 五目並べは黒が先手で、交点をタップして交互に置きます。縦・横・斜めに5個以上並べば勝ち。禁じ手はありません。
 勝った列を緑色で表示し、勝利後も「ひとつ もどる」で直前の手を取り消して続行できます。
@@ -48,7 +50,7 @@ GodotがPATHにない場合は `GODOT_BIN=/path/to/godot pnpm build:web` のよ�
 
 - `.github/workflows/build-web.yml`: `main`へのpush（PRのマージを含む）または手動実行でWebビルドとサイズ検査を行い、成功後にPagesの`main`へ公開します。`README.md`・`docs/**`のみの変更では起動しません。
 - 手動で`main`以外のブランチを選んだ場合はビルド・サイズ検査のみを実行し、公開しません。
-- `.github/workflows/test.yml`: **Actions → Run Tests → Run workflow** で全6ゲーム、ことばタッチのブラウザ連携、Wasmローダーをテストします。参考と同じくテストは自動デプロイに含めず、push・PRでは起動しません。
+- `.github/workflows/test.yml`: **Actions → Run Tests → Run workflow** で全7ゲーム、ことばタッチのブラウザ連携、Wasmローダーをテストします。参考と同じくテストは自動デプロイに含めず、push・PRでは起動しません。
 - PRイベントではどちらのワークフローも起動しません。
 
 ビルド環境は `barichello/godot-ci:4.6.1`、Node.js 24、pnpm 10.28.1。Wranglerは参考と同じ4.26.0を使用します。
@@ -91,6 +93,7 @@ pnpm dlx wrangler@4.26.0 pages deploy dist/web --project-name mini-gamebox --bra
 - `game/scenes/games/kotoba_touch/`: ことばタッチの共通文字入力、画面、標準TTS・Wikipedia連携
 - `game/scenes/games/arithmetic/`: さんすう ぼうけんの画面・難易度別出題・回答判定
 - `game/scenes/games/jump_runner/`: 横スクロールジャンプゲームの描画・衝突判定・地下・アイテム
+- `game/scenes/games/side_step/`: 5列の反復横跳びゲーム・3D描画・ボールの衝突判定
 - `game/scripts/game_catalog.gd`: ゲーム一覧。新しいゲームSceneのパスと表示名を追加
 - `game/ui/`: 共通テーマ・UI部品。デバッグ通知は全ゲーム共通の `DebugPopup` ポップアップを使用（[呼び出し方](docs/kotoba-touch.md#ttsのエラー表示)）。
 - `game/tests/`: 勝敗、Undo、引き分け、リセットのテスト
