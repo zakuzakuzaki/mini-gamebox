@@ -74,7 +74,7 @@ func _check_scene() -> void:
 	event.position = Vector2(scene.play_area.size.x * 0.25, 100)
 	scene._field_input(event)
 	check(scene.state.lane == 1 and scene.state.running, "Left half tap starts with one left hop")
-	scene._pause()
+	scene._notification(Control.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	var before = scene.state.elapsed
 	scene._physics_process(0.1)
 	check(scene.state.elapsed == before, "Pause freezes simulation")

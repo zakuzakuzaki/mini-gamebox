@@ -1,5 +1,8 @@
 extends SubViewportContainer
 
+const CAMERA_OFFSET = Vector3(0, 2.5, 4.5)
+const CAMERA_LOOK_AHEAD = Vector3(0, 1.0, -12.0)
+
 var state
 var world: Node3D
 var player: Node3D
@@ -59,11 +62,11 @@ func _ready() -> void:
 	light.light_energy = 1.2
 	world.add_child(light)
 	camera = Camera3D.new()
-	camera.position = Vector3(0, 8.2, 12.5)
+	camera.position = CAMERA_OFFSET
 	camera.fov = 59
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	world.add_child(camera)
-	camera.look_at(Vector3(0, 0, -9))
+	camera.look_at(CAMERA_LOOK_AHEAD)
 	camera.current = true
 	box(world, Vector3(200, 0.3, 180), Vector3(0, -0.4, -35), material("78bf9b"))
 	for lane in 5:
@@ -119,3 +122,7 @@ func sync() -> void:
 	else:
 		player.position = Vector3(state.x, state.height(), 0)
 		player.rotation = Vector3(0, 0, -(state.lane_x(state.lane) - state.x) * 0.15)
+	# Follow the character from behind the head, keeping the horizon level even
+	# when the character tumbles after a hit.
+	camera.position = player.position + CAMERA_OFFSET
+	camera.look_at(player.position + CAMERA_LOOK_AHEAD)
