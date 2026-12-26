@@ -74,7 +74,7 @@ func _check_scene() -> void:
 	var menu = load("res://scenes/game_select/game_select.tscn").instantiate()
 	root.add_child(menu)
 	await process_frame
-	check(menu.column.get_child(2).get_child_count() == 5, "Five games registered")
+	check(menu.column.get_child(2).get_child_count() == 6, "Six games registered")
 	menu.queue_free()
 	if failures == 0: print("Arithmetic checks passed")
 	quit(1 if failures else 0)
